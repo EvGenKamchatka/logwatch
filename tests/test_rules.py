@@ -36,5 +36,59 @@ class TestSquash(unittest.TestCase):
         ]
         self.assertEqual(squash(events), [("dns", events[0][1], 3)])
 
+    def test_squash_different_times(self):
+        events = [
+            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+        ]
+        self.assertEqual(squash(events), [("dns", events[0][1], 2)])
+    def test_squash_single(self):
+        events = [("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data"))]
+        self.assertEqual(squash(events), [("dns", events[0][1], 1)])
+
+    def test_squash_multiple(self):
+        events = [
+            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:02", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+        ]
+        self.assertEqual(squash(events), [("dns", events[0][1], 3)])
+
+    def test_squash_different_times(self):
+        events = [
+            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+        ]
+        self.assertEqual(squash(events), [("dns", events[0][1], 2)])
+    def test_squash_single(self):
+        events = [("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data"))]
+        self.assertEqual(squash(events), [("dns", events[0][1], 1)])
+
+    def test_squash_multiple(self):
+        events = [
+            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:02", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+        ]
+        self.assertEqual(squash(events), [("dns", events[0][1], 3)])
+
+    def test_squash_different_times(self):
+        events = [
+            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+        ]
+        self.assertEqual(squash(events), [("dns", events[0][1], 2)])
+    def test_squash_single(self):
+        events = [("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data"))]
+        self.assertEqual(squash(events), [("dns", events[0][1], 1)])
+
+    def test_squash_multiple(self):
+        events = [
+            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", LogEvent("2023-10-01T12:00:02", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+        ]
+        self.assertEqual(squash(events), [("dns", events[0][1], 3)])
+
 if __name__ == "__main__":
     unittest.main()

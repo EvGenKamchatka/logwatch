@@ -43,7 +43,9 @@ def squash(events: List[Tuple[str, LogEvent]]) -> List[Tuple[str, LogEvent, int]
             count += 1
         else:
             if current_key:
-                result.append((current_key[0], event, count))
+                first_event = next((e for k, e in events if k == current_key[0]), None)
+    if first_event:
+        result.append((current_key[0], first_event, count))
             current_key = key
             count = 1
     if current_key:
@@ -61,11 +63,15 @@ def squash(events: List[Tuple[str, LogEvent]]) -> List[Tuple[str, LogEvent, int]
             count += 1
         else:
             if current_key:
-                result.append((current_key[0], event, count))
+                first_event = next((e for k, e in events if k == current_key[0]), None)
+    if first_event:
+        result.append((current_key[0], first_event, count))
             current_key = key
             count = 1
     if current_key:
-        result.append((current_key[0], event, count))
+        first_event = next((e for k, e in events if k == current_key[0]), None)
+    if first_event:
+        result.append((current_key[0], first_event, count))
     return result
 
 def seen_key(kind: str, ev: LogEvent) -> str:
