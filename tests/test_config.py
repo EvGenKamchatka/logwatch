@@ -69,3 +69,18 @@ C=3
 if __name__ == '__main__':
     from unittest import main
     main()
+
+
+class TestBuildRosProfilesAuth(TestCase):
+    def test_auth_and_timeout_written(self):
+        import configparser
+        import os
+        import tempfile
+        from logwatch.config import Router, build_ros_profiles
+        out = os.path.join(tempfile.mkdtemp(), "p.ini")
+        build_ros_profiles([Router(profile="mt-x", name="X", host="192.0.2.1")], out, "s.pass")
+        cp = configparser.ConfigParser()
+        cp.read(out, encoding="utf-8")
+        self.assertEqual(cp["mt-x"]["auth"], "password")
+        self.assertEqual(cp["mt-x"]["timeout"], "20")
+        self.assertEqual(cp["mt-x"]["user"], "watch_log_bot")

@@ -33,11 +33,13 @@ def load_secrets(path: str) -> Dict[str, str]:
     return secrets
 
 def build_ros_profiles(routers: List[Router], out_path: str, secret: str) -> str:
-    with open(out_path, 'w') as file:
+    with open(out_path, 'w', encoding='utf-8') as file:
         for router in routers:
             file.write(f'[{router.profile}]\n')
             file.write(f'name = {router.name}\n')
             file.write(f'host = {router.host}\n')
             file.write(f'user = watch_log_bot\n')
+            file.write(f'auth = password\n')
+            file.write(f'timeout = 20\n')
             file.write(f'secret = {secret}\n\n')
     return out_path
