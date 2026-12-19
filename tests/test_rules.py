@@ -1,94 +1,74 @@
 import unittest
 from logwatch.logparse import LogEvent
-from logwatch.rules import classify, squash
+from logwatch.rules import classify, squash, seen_key
+
+
+def ev(ts, message, topics=None):
+    return LogEvent(ts, topics or ["dns", "error"], message)
+
 
 class TestClassify(unittest.TestCase):
     def test_classify_critical(self):
-        event = LogEvent("2023-10-01T12:00:00", ["system", "info", "account"], "user rebooted the system")
-        self.assertEqual(classify(event), "critical")
+        self.assertEqual(classify(ev("2026-12-19 12:00:00", "router rebooted by user", ["system", "info"])), "critical")
 
     def test_classify_security(self):
-        event = LogEvent("2023-10-01T12:00:00", ["system", "error", "critical"], "login failure for user admin from 185.220.1.1 via ssh")
-        self.assertEqual(classify(event), "security")
+        e = ev("2026-12-19 12:00:00", "login failure for user admin from 185.220.1.1 via ssh", ["system", "error", "critical"])
+        self.assertEqual(classify(e), "security")
 
     def test_classify_dns(self):
-        event = LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")
-        self.assertEqual(classify(event), "dns")
+        e = ev("2026-12-19 12:00:00", "DoH server connection error: timeout waiting data")
+        self.assertEqual(classify(e), "dns")
 
     def test_classify_tunnel(self):
-        event = LogEvent("2023-10-01T12:00:00", ["ovpn", "info"], "ovpn-mt-x: disconnected")
-        self.assertEqual(classify(event), "tunnel")
+        e = ev("2026-12-19 12:00:00", "ovpn-mt-x: disconnected", ["ovpn", "info"])
+        self.assertEqual(classify(e), "tunnel")
 
     def test_classify_routine(self):
-        event = LogEvent("2023-10-01T12:00:00", ["dhcp", "info"], "assigned 10.1.1.5 to client")
-        self.assertIsNone(classify(event))
+        e = ev("2026-12-19 12:00:00", "assigned 10.1.1.5 to client", ["dhcp", "info"])
+        self.assertIsNone(classify(e))
+
 
 class TestSquash(unittest.TestCase):
-    def test_squash_single(self):
-        events = [("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data"))]
+    def test_single(self):
+        events = [("dns", ev("2026-12-19 12:00:00", "m1"))]
         self.assertEqual(squash(events), [("dns", events[0][1], 1)])
 
-    def test_squash_multiple(self):
+    def test_group_count_and_representative(self):
         events = [
-            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:02", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", ev("2026-12-19 12:00:00", "m1")),
+            ("dns", ev("2026-12-19 12:00:01", "m1")),
+            ("dns", ev("2026-12-19 12:00:02", "m1")),
         ]
-        self.assertEqual(squash(events), [("dns", events[0][1], 3)])
+        out = squash(events)
+        self.assertEqual(len(out), 1)
+        kind, rep, count = out[0]
+        self.assertEqual((kind, count), ("dns", 3))
+        self.assertEqual(rep.ts, "2026-12-19 12:00:00")
 
-    def test_squash_different_times(self):
+    def test_two_groups_order_and_representatives(self):
         events = [
-            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
+            ("dns", ev("2026-12-19 12:00:00", "m1")),
+            ("dns", ev("2026-12-19 12:00:01", "m1")),
+            ("tunnel", ev("2026-12-19 12:00:05", "m2")),
+            ("dns", ev("2026-12-19 12:00:09", "m1")),
         ]
-        self.assertEqual(squash(events), [("dns", events[0][1], 2)])
-    def test_squash_single(self):
-        events = [("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data"))]
-        self.assertEqual(squash(events), [("dns", events[0][1], 1)])
+        out = squash(events)
+        self.assertEqual([(k, r.ts, c) for k, r, c in out], [
+            ("dns", "2026-12-19 12:00:00", 2),
+            ("tunnel", "2026-12-19 12:00:05", 1),
+            ("dns", "2026-12-19 12:00:09", 1),
+        ])
 
-    def test_squash_multiple(self):
-        events = [
-            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:02", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-        ]
-        self.assertEqual(squash(events), [("dns", events[0][1], 3)])
+    def test_empty(self):
+        self.assertEqual(squash([]), [])
 
-    def test_squash_different_times(self):
-        events = [
-            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-        ]
-        self.assertEqual(squash(events), [("dns", events[0][1], 2)])
-    def test_squash_single(self):
-        events = [("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data"))]
-        self.assertEqual(squash(events), [("dns", events[0][1], 1)])
 
-    def test_squash_multiple(self):
-        events = [
-            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:02", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-        ]
-        self.assertEqual(squash(events), [("dns", events[0][1], 3)])
+class TestSeenKey(unittest.TestCase):
+    def test_stable(self):
+        e = ev("2026-12-19 12:00:00", "m1")
+        self.assertEqual(seen_key("dns", e), seen_key("dns", e))
+        self.assertNotEqual(seen_key("dns", e), seen_key("tunnel", e))
 
-    def test_squash_different_times(self):
-        events = [
-            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-        ]
-        self.assertEqual(squash(events), [("dns", events[0][1], 2)])
-    def test_squash_single(self):
-        events = [("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data"))]
-        self.assertEqual(squash(events), [("dns", events[0][1], 1)])
-
-    def test_squash_multiple(self):
-        events = [
-            ("dns", LogEvent("2023-10-01T12:00:00", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:01", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-            ("dns", LogEvent("2023-10-01T12:00:02", ["dns", "error"], "DoH server connection error: timeout waiting data")),
-        ]
-        self.assertEqual(squash(events), [("dns", events[0][1], 3)])
 
 if __name__ == "__main__":
     unittest.main()
