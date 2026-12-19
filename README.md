@@ -1,3 +1,5 @@
+![logwatch](logo.png)
+
 # Logwatch — уведомления о событиях сети MikroTik в Telegram и MAX
 
 Раз в минуту читает журналы роутеров через обёртку `ros-ro` (учётка
