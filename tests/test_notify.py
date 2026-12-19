@@ -53,11 +53,15 @@ class TestFetchChatIds(unittest.TestCase):
         self.assertEqual(offset, 43)
 
     def test_max_chat_ids(self):
-        payload = {"chats": [{"chat_id": 555, "type": "dialog"}]}
+        payload = {"updates": [
+            {"update_type": "message_created",
+             "message": {"sender": {"user_id": 1}, "recipient": {"chat_id": 555}, "body": {"text": "привет"}}},
+            {"update_type": "bot_started", "chat_id": 777},
+        ], "marker": 42}
         with mock.patch("logwatch.notify.urllib.request.urlopen", return_value=ok_response(payload)):
             ids, offset = fetch_new_chat_ids("max", "mt", 0)
-        self.assertEqual(ids, ["555"])
-        self.assertEqual(offset, 0)
+        self.assertEqual(sorted(ids), ["555", "777"])
+        self.assertEqual(offset, 42)
 
     def test_error_keeps_offset(self):
         with mock.patch("logwatch.notify.urllib.request.urlopen", side_effect=urllib.error.URLError("x")):

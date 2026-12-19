@@ -37,7 +37,7 @@ def send_all(text: str, secrets: dict, chats: dict) -> dict:
         for c in tg_chats)
     max_chats = chats.get("max", [])
     result["max"] = bool(max_chats) and all(
-        _post(f"{MAX_BASE}/messages", secrets["MAX_TOKEN"], {"chat_id": c, "text": text})
+        _post(f"{MAX_BASE}/messages?chat_id={c}", secrets["MAX_TOKEN"], {"text": text})
         for c in max_chats)
     return result
 
@@ -55,10 +55,19 @@ def fetch_new_chat_ids(channel: str, token: str, offset: int) -> tuple:
                 ids.append(str(chat["id"]))
             new_offset = max(new_offset, int(upd.get("update_id", 0)) + 1)
         return ids, new_offset
-    data = _get_json(f"{MAX_BASE}/chats", token)
+    data = _get_json(f"{MAX_BASE}/updates?limit=100&timeout=0" + (f"&marker={offset}" if offset else ""), token)
     if not data:
         return [], offset
-    # Диалоги уже существуют — /updates у соседнего бота на том же токене
-    # может съедать сообщения, поэтому chat_id берём из списка чатов.
-    ids = [str(ch["chat_id"]) for ch in data.get("chats", []) if ch.get("chat_id") is not None]
-    return ids, offset
+    ids = []
+    for upd in data.get("updates", []):
+        msg = upd
+        if not ("sender" in msg and "recipient" in msg):
+            for v in upd.values():
+                if isinstance(v, dict) and "sender" in v and "recipient" in v:
+                    msg = v
+                    break
+        chat_id = (msg.get("recipient") or {}).get("chat_id") or upd.get("chat_id")
+        if chat_id is not None:
+            ids.append(str(chat_id))
+    new_offset = data.get("marker", offset)
+    return ids, new_offset
