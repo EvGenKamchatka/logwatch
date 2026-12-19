@@ -3,3 +3,4 @@ __pycache__/
 state.json
 secrets.env
 *.pass
+state.json.routers.ini
