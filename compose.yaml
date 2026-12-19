@@ -1,0 +1,21 @@
+# Фрагмент для compose-проекта на сервере server (/home/user/gpt2giga).
+# Перед сборкой в каталог logwatch рядом с Dockerfile скопировать из комплекта:
+#   projects/mikrotik-tools/bin/{ros-ro,ros-askpass,ros-redact} -> ./bin/
+#   projects/mikrotik-tools/сеть/known_hosts                   -> ./сеть/
+#   projects/mikrotik-tools/сеть/устройства.ini                -> ./config/устройства.ini
+# Секреты: /home/user/logwatch/secrets.env с правами 0600:
+#   TELEGRAM_TOKEN=...   (<приватный-каталог>\credentials\<файл-токена-telegram>)
+#   MAX_TOKEN=...        (<файл-токена-max>, первая строка)
+#   GIGACHAT_URL=http://127.0.0.1:18090/v1   (пусто = LLM-писарь выключен)
+# Пароль роутеров: _private/credentials/watch_log_bot.pass рядом с клоном
+# комплекта (путь ../../../_private/... от projects/mikrotik-tools), 0600.
+
+services:
+  logwatch:
+    build: ./logwatch
+    container_name: logwatch
+    restart: unless-stopped
+    volumes:
+      - ./state:/state
+      - ./config:/config:ro
+      - /home/user/logwatch/secrets.env:/run/secrets.env:ro
