@@ -13,9 +13,9 @@
 ## Запуск с ноутбука (разработка)
 
 ```
-python3 -m logwatch --routers "..\kimi-knowledge-bundle\projects\mikrotik-tools\сеть\устройства.ini" \
+python3 -m logwatch --routers <путь-к-устройства.ini> \
   --secrets secrets.env --state state.json \
-  --ros-ro "..\kimi-knowledge-bundle\projects\mikrotik-tools\bin\ros-ro" [--once] [--dry-notify]
+  --ros-ro <путь-к-ros-ro> [--once] [--dry-notify]
 ```
 
 `--dry-notify` печатает алерты вместо отправки, `--once` — один проход.
@@ -30,11 +30,11 @@ MAX_TOKEN=...
 GIGACHAT_URL=     # пусто = LLM выключен
 ```
 
-Токены берутся из `_private\credentials` (Telegram — <файл-токена-telegram>,
-MAX — первая строка <файл-токена-max>). Пароль роутеров ros-ro читает сам:
-при старте генерируются runtime-профили под `watch_log_bot`
-(секрет `../../../_private/credentials/watch_log_bot.pass` от каталога
-mikrotik-tools — на сервере `_private` кладётся рядом с клоном комплекта).
+Токены — из своих хранилищ секретов. Пароль роутеров ros-ro читает сам:
+при старте генерируются runtime-профили под учётку `watch_log_bot`;
+путь к файлу пароля — `../../../_private/credentials/watch_log_bot.pass`
+относительно каталога mikrotik-tools (на сервере — монтируется в контейнер,
+см. compose.yaml).
 
 ## Первый запуск
 
@@ -45,10 +45,11 @@ Telegram и в MAX — chat_id подхватывается в ближайши�
 
 Новый профиль в `устройства.ini` комплекта + рестарт контейнера.
 
-## Деплой на server
+## Деплой на сервер с Docker
 
-См. `compose.yaml`: список файлов для копирования в его шапке. Контейнер
-живёт рядом с gpt2giga, LLM — через `http://127.0.0.1:18090/v1`.
+См. `compose.yaml`: список файлов для копирования в его шапке. Если рядом
+крутится прокси gpt2giga, LLM-сводка включается через
+`GIGACHAT_URL=http://127.0.0.1:18090/v1`.
 
 ## Проверено на живой сети
 

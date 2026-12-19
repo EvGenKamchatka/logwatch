@@ -1,14 +1,15 @@
-# Фрагмент для compose-проекта на сервере server (/home/user/gpt2giga).
-# Перед сборкой в каталог logwatch рядом с Dockerfile скопировать из комплекта:
-#   projects/mikrotik-tools/bin/{ros-ro,ros-askpass,ros-redact} -> ./bin/
-#   projects/mikrotik-tools/сеть/known_hosts                   -> ./сеть/
-#   projects/mikrotik-tools/сеть/устройства.ini                -> ./config/устройства.ini
-# Секреты: /home/user/logwatch/secrets.env с правами 0600:
-#   TELEGRAM_TOKEN=...   (<приватный-каталог>\credentials\<файл-токена-telegram>)
-#   MAX_TOKEN=...        (<файл-токена-max>, первая строка)
-#   GIGACHAT_URL=http://127.0.0.1:18090/v1   (пусто = LLM-писарь выключен)
-# Пароль роутеров: _private/credentials/watch_log_bot.pass рядом с клоном
-# комплекта (путь ../../../_private/... от projects/mikrotik-tools), 0600.
+# Фрагмент compose для сервера с Docker. Перед сборкой в каталог рядом
+# с Dockerfile скопировать из проекта mikrotik-tools:
+#   bin/{ros-ro,ros-askpass,ros-redact} -> ./bin/
+#   сеть/known_hosts                    -> ./сеть/
+#   сеть/устройства.ini                 -> ./config/устройства.ini
+# Секреты: ./secrets.env с правами 0600:
+#   TELEGRAM_TOKEN=...   (токен бота Telegram)
+#   MAX_TOKEN=...        (токен бота MAX)
+#   GIGACHAT_URL=http://<gpt2giga>/v1   (пусто = LLM-писарь выключен)
+# Пароль роутеров: файл watch_log_bot.pass по пути ../../../_private/credentials/
+# относительно каталога mikrotik-tools (на сервере смонтировать в контейнер
+# как /_private/credentials/watch_log_bot.pass, 0600).
 
 services:
   logwatch:
@@ -18,4 +19,5 @@ services:
     volumes:
       - ./state:/state
       - ./config:/config:ro
-      - /home/user/logwatch/secrets.env:/run/secrets.env:ro
+      - ./secrets.env:/run/secrets.env:ro
+      - ./watch_log_bot.pass:/_private/credentials/watch_log_bot.pass:ro
