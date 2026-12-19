@@ -95,3 +95,23 @@ class TestRunCycle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPendingResend(unittest.TestCase):
+    def test_resend_does_not_duplicate(self):
+        st = state()
+        st.add_chat_id("telegram", "111")
+        st.record_alert("critical", "mt-x", "текст", sent_ok=False)
+        deps = FakeDeps({"mt-x": "ok"}, {"mt-x": []})
+        run_cycle([router("mt-x")], st, SECRETS, deps)
+        self.assertEqual(len(st._data["alerts"]), 1)  # пересылка не плодит записей
+        self.assertEqual(st.pending_alerts(), [])
+        self.assertEqual(deps.sent, ["текст"])
+
+    def test_no_chats_no_resend(self):
+        st = state()
+        st.record_alert("critical", "mt-x", "текст", sent_ok=False)
+        deps = FakeDeps({"mt-x": "ok"}, {"mt-x": []})
+        run_cycle([router("mt-x")], st, SECRETS, deps)
+        self.assertEqual(deps.sent, [])  # без получателей не дёргаем API
+        self.assertEqual(len(st.pending_alerts()), 1)

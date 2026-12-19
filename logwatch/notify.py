@@ -3,7 +3,7 @@ import json
 import urllib.request
 
 HTTP_TIMEOUT_S = 10
-MAX_BASE = "https://botapi.max.ru"
+MAX_BASE = "https://platform-api2.max.ru"
 TELEGRAM_BASE = "https://api.telegram.org"
 
 
@@ -55,13 +55,10 @@ def fetch_new_chat_ids(channel: str, token: str, offset: int) -> tuple:
                 ids.append(str(chat["id"]))
             new_offset = max(new_offset, int(upd.get("update_id", 0)) + 1)
         return ids, new_offset
-    data = _get_json(f"{MAX_BASE}/updates?marker={offset}", token)
+    data = _get_json(f"{MAX_BASE}/chats", token)
     if not data:
         return [], offset
-    ids, new_offset = [], offset
-    for upd in data.get("updates", []):
-        chat_id = upd.get("message", {}).get("recipient", {}).get("chat_id")
-        if chat_id is not None:
-            ids.append(str(chat_id))
-        new_offset = max(new_offset, int(upd.get("marker", 0)) + 1)
-    return ids, new_offset
+    # Диалоги уже существуют — /updates у соседнего бота на том же токене
+    # может съедать сообщения, поэтому chat_id берём из списка чатов.
+    ids = [str(ch["chat_id"]) for ch in data.get("chats", []) if ch.get("chat_id") is not None]
+    return ids, offset

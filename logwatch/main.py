@@ -55,9 +55,12 @@ def run_cycle(routers, state, secrets, deps) -> list:
 
     _refresh_chat_ids(state, secrets, deps)
 
-    for alert in state.pending_alerts():
-        if _emit(alert["text"], alert["kind"], alert["profile"], state, secrets, deps, sent):
+    if state.get_chat_ids():
+        for alert in state.pending_alerts():
+            result = deps.send_all(alert["text"], secrets, state.get_chat_ids())
+            sent.append(alert["text"])
             state.mark_resent(alert)
+            alert["sent_ok"] = any(result.values())
 
     ros_ro = getattr(deps, "ros_ro", None)
     profiles_ini = getattr(deps, "profiles_ini", None)

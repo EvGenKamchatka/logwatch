@@ -1,8 +1,13 @@
 FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        openssh-client wireguard-tools iproute2 \
+        openssh-client wireguard-tools iproute2 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+# Корневые Минцифры для platform-api2.max.ru (Russian Trusted CA)
+COPY certs/ /tmp/ministry-certs/
+RUN cd /tmp/ministry-certs && for f in *.cer; do cp "$f" "/usr/local/share/ca-certificates/$(basename "$f" .cer).crt"; done \
+    && update-ca-certificates && rm -rf /tmp/ministry-certs
 
 WORKDIR /app
 COPY logwatch/ /app/logwatch/

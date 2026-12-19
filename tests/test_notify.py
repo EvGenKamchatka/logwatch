@@ -25,7 +25,7 @@ class TestSendAll(unittest.TestCase):
 
     def test_max_fails_telegram_lives(self):
         def side(url, **kw):
-            if "botapi.max.ru" in url.full_url:
+            if "platform-api2.max.ru" in url.full_url:
                 raise urllib.error.URLError("down")
             return ok_response({"ok": True})
         with mock.patch("logwatch.notify.urllib.request.urlopen", side_effect=side):
@@ -53,13 +53,11 @@ class TestFetchChatIds(unittest.TestCase):
         self.assertEqual(offset, 43)
 
     def test_max_chat_ids(self):
-        payload = {"updates": [
-            {"marker": 7, "message": {"recipient": {"chat_id": 555}}},
-        ]}
+        payload = {"chats": [{"chat_id": 555, "type": "dialog"}]}
         with mock.patch("logwatch.notify.urllib.request.urlopen", return_value=ok_response(payload)):
             ids, offset = fetch_new_chat_ids("max", "mt", 0)
         self.assertEqual(ids, ["555"])
-        self.assertEqual(offset, 8)
+        self.assertEqual(offset, 0)
 
     def test_error_keeps_offset(self):
         with mock.patch("logwatch.notify.urllib.request.urlopen", side_effect=urllib.error.URLError("x")):
