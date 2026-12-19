@@ -1,23 +1,29 @@
-# Фрагмент compose для сервера с Docker. Перед сборкой в каталог рядом
-# с Dockerfile скопировать из проекта mikrotik-tools:
-#   bin/{ros-ro,ros-askpass,ros-redact} -> ./bin/
-#   сеть/known_hosts                    -> ./сеть/
-#   сеть/устройства.ini                 -> ./config/устройства.ini
-# Секреты: ./secrets.env с правами 0600:
-#   TELEGRAM_TOKEN=...   (токен бота Telegram)
-#   MAX_TOKEN=...        (токен бота MAX)
-#   GIGACHAT_URL=http://<gpt2giga>/v1   (пусто = LLM-писарь выключен)
-# Пароль роутеров: файл watch_log_bot.pass по пути ../../../_private/credentials/
-# относительно каталога mikrotik-tools (на сервере смонтировать в контейнер
-# как /_private/credentials/watch_log_bot.pass, 0600).
+# Автономный compose проекта logwatch. Перед сборкой рядом с Dockerfile:
+#   logwatch/                         — код этого репозитория
+#   bin/{ros-ro,ros-askpass,ros-redact} — из проекта mikrotik-tools
+#   сеть/known_hosts                   — из проекта mikrotik-tools
+#   config/устройства.ini              — из проекта mikrotik-tools
+#   wg0.conf                           — WireGuard в рабочую сеть (0600)
+#   secrets.env                        — токены (0600):
+#     TELEGRAM_TOKEN=...   (токен бота Telegram)
+#     MAX_TOKEN=...        (токен бота MAX)
+#     GIGACHAT_URL=http://host.docker.internal:18090/v1  (пусто = LLM выключен)
+#   watch_log_bot.pass                 — пароль учётки роутеров (0600)
 
 services:
   logwatch:
-    build: ./logwatch
+    build: .
     container_name: logwatch
     restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
+    extra_hosts:
+      - host.docker.internal:host-gateway
     volumes:
       - ./state:/state
       - ./config:/config:ro
       - ./secrets.env:/run/secrets.env:ro
+      - ./wg0.conf:/etc/wireguard/wg0.conf:ro
       - ./watch_log_bot.pass:/_private/credentials/watch_log_bot.pass:ro

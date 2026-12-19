@@ -4,3 +4,4 @@ state.json
 secrets.env
 *.pass
 state.json.routers.ini
+wg0.conf
