@@ -13,5 +13,11 @@ class TestLogParse(TestCase):
         self.assertIsNone(parse_line("not a log line"))
 
 if __name__ == "__main__":
-    import unittest
-    unittest.main()
+        unittest.main()
+
+class TestLeadingSpace(TestCase):
+    def test_routeros_leading_space(self):
+        from logwatch.logparse import parse_line
+        ev = parse_line(" 2026-12-19 05:07:08 ovpn,info connected")
+        self.assertIsNotNone(ev)
+        self.assertEqual(ev.ts, "2026-12-19 05:07:08")
